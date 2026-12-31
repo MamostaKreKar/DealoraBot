@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DealoraBot — Discord Bot & Dashboard</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Vazirmatn (Kurdish/Arabic), Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#0a0b10',
+            deep: '#100d1c',
+            panel: '#141320',
+            card: '#191728',
+            cyanGlow: '#5eead4',
+            purpleGlow: '#8b5cf6',
+            discord: '#5865f2',
+          },
+          fontFamily: {
+            sans: ['Vazirmatn', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #0a0b10;
+      color: #f4f4f8;
+      font-family: 'Vazirmatn', 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Animated Aurora Canvas Backdrop */
+    .aurora-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 65% 45% at 75% 15%, rgba(139, 92, 246, 0.16), transparent 65%),
+        radial-gradient(ellipse 55% 40% at 20% 85%, rgba(94, 234, 212, 0.12), transparent 65%),
+        linear-gradient(180deg, #0a0b10 0%, #0f0b1a 50%, #0a0b10 100%);
+    }
+
+    .aurora-beam {
+      position: fixed;
+      width: 520px;
+      height: 520px;
+      border-radius: 50%;
+      filter: blur(110px);
+      opacity: 0.22;
+      z-index: 0;
+      pointer-events: none;
+      animation: drift 18s ease-in-out infinite alternate;
+    }
+    .beam-purple {
+      background: radial-gradient(circle, #8b5cf6, #4c1d95);
+      top: -140px;
+      right: -120px;
+    }
+    .beam-cyan {
+      background: radial-gradient(circle, #2dd4bf, #0f766e);
+      bottom: -160px;
+      left: -120px;
+      animation-delay: -6s;
+    }
+    @keyframes drift {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(-45px, 35px) scale(1.12); }
+    }
+
+    /* Starfield Layer */
+    .stars {
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(1.5px 1.5px at 20px 30px, rgba(255,255,255,0.7), transparent),
+        radial-gradient(1px 1px at 90px 140px, rgba(94,234,212,0.8), transparent),
+        radial-gradient(1.5px 1.5px at 160px 80px, rgba(167,139,250,0.7), transparent),
+        radial-gradient(1px 1px at 230px 190px, rgba(255,255,255,0.5), transparent),
+        radial-gradient(1.5px 1.5px at 310px 60px, rgba(94,234,212,0.6), transparent);
+      background-size: 360px 240px;
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    /* Glass Panels */
+    .glass {
+      background: rgba(20, 19, 32, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-card {
+      background: rgba(24, 22, 38, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: all 0.25s ease;
+    }
+    .glass-card:hover {
+      border-color: rgba(94, 234, 212, 0.35);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Glow CTA Button */
+    .btn-cyan {
+      background: linear-gradient(135deg, #5eead4, #2dd4bf);
+      color: #091314;
+      box-shadow: 0 0 24px rgba(94, 234, 212, 0.28);
+      transition: all 0.22s ease;
+    }
+    .btn-cyan:hover {
+      box-shadow: 0 0 34px rgba(94, 234, 212, 0.48);
+      transform: translateY(-1px);
+    }
+
+    .btn-purple {
+      background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+      color: #ffffff;
+      box-shadow: 0 0 20px rgba(139, 92, 246, 0.35);
+      transition: all 0.22s ease;
+    }
+    .btn-purple:hover {
+      box-shadow: 0 0 30px rgba(139, 92, 246, 0.55);
+      transform: translateY(-1px);
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0a0b10; }
+    ::-webkit-scrollbar-thumb { background: #3b2d63; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #6d28d9; }
+
+    /* Fade Animation */
+    .view-fade { animation: fadeIn 0.32s ease forwards; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen relative selection:bg-purple-600 selection:text-white">
+
+  <!-- Background Aurora -->
+  <div class="aurora-bg"></div>
+  <div class="aurora-beam beam-purple"></div>
+  <div class="aurora-beam beam-cyan"></div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 start-5 z-[120] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Reusable DealoraBot Logo SVG Definition -->
+  <svg class="hidden">
+    <defs>
+      <linearGradient id="dealoraGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#5eead4" />
+        <stop offset="100%" stop-color="#8b5cf6" />
+      </linearGradient>
+    </defs>
+    <symbol id="dealora-logo" viewBox="0 0 48 48">
+      <rect x="4" y="8" width="40" height="32" rx="12" fill="#131624" stroke="url(#dealoraGrad)" stroke-width="2.5"/>
+      <path d="M12 10 L8 4 M36 10 L40 4" stroke="url(#dealoraGrad)" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="17" cy="23" r="3.6" fill="#5eead4"/>
+      <circle cx="31" cy="23" r="3.6" fill="#5eead4"/>
+      <path d="M18 31 C20 33.5, 28 33.5, 30 31" stroke="#a78bfa" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+    </symbol>
+  </svg>
+
+  <!-- ==================== DISCORD LOGIN MODAL ==================== -->
+  <div id="login-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+    <div class="glass rounded-3xl p-7 sm:p-8 max-w-md w-full border border-purple-500/30 shadow-2xl relative view-fade">
+      <button onclick="closeLoginModal()" class="absolute top-4 end-4 p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 transition cursor-pointer">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-[#131624] border border-cyan-400/30 flex items-center justify-center shadow-lg shadow-purple-500/20">
+        <svg class="w-11 h-11"><use href="#dealora-logo"></use></svg>
+      </div>
+
+      <h2 data-i18n="login_modal_title" class="text-xl font-extrabold text-center text-white mb-1.5">چوونەژوورەوە بۆ DealoraBot</h2>
+      <p data-i18n="login_modal_desc" class="text-xs text-gray-300/80 text-center mb-6">
+        ئەکاونتی دیسکۆردەکەت پاشەکەوت دەبێت و بە دەرچوون لە وێبسایت لۆگئاوت نابێت.
+      </p>
+
+      <div class="mb-4">
+        <label data-i18n="login_username_label" class="block text-xs font-medium text-purple-200 mb-1.5">ناوی دیسکۆرد (Username)</label>
+        <input id="modal-username-input" type="text" placeholder="Hashim"
+          class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400 text-sm" />
+      </div>
+
+      <button onclick="confirmDiscordLogin()" class="w-full py-3 rounded-xl bg-[#5865f2] hover:bg-[#4752c4] text-white font-bold text-sm flex items-center justify-center gap-2.5 shadow-lg shadow-indigo-600/30 transition cursor-pointer">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/>
+        </svg>
+        <span data-i18n="login_btn">چوونەژوورەوە</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== VIEW 1: LANDING PAGE ==================== -->
+  <div id="landing-view" class="relative z-10 min-h-screen flex flex-col">
+    <!-- Top Navbar -->
+    <header class="sticky top-0 z-40 glass border-b border-white/10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-4">
+        <!-- Brand -->
+        <a href="#hero" class="flex items-center gap-2.5 shrink-0">
+          <svg class="w-9 h-9"><use href="#dealora-logo"></use></svg>
+          <span class="text-xl font-black tracking-tight text-white">Dealora<span class="text-cyan-300">Bot</span></span>
+        </a>
+
+        <!-- Desktop Links -->
+        <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-gray-300">
+          <a href="#features" data-i18n="nav_features" class="hover:text-cyan-300 transition">تواناکان</a>
+          <a href="#preview" data-i18n="nav_commands_link" class="hover:text-cyan-300 transition">فەرمانەکان</a>
+          <button onclick="openPremiumDirect()" data-i18n="nav_premium" class="hover:text-purple-300 transition cursor-pointer">پریمیۆم</button>
+          <a href="#servers" data-i18n="nav_servers_link" class="hover:text-cyan-300 transition">پێشەنگەکان</a>
+        </nav>
+
+        <!-- Language & Discord Login -->
+        <div class="flex items-center gap-2.5">
+          <div class="relative">
+            <select id="landing-lang-select" onchange="setLanguage(this.value)"
+              class="appearance-none ps-3 pe-8 py-2 rounded-xl bg-white/5 border border-white/15 text-xs sm:text-sm font-medium text-gray-200 focus:outline-none focus:border-cyan-400 cursor-pointer">
+              <option value="ckb" class="bg-[#141320]">کوردی (سۆرانی)</option>
+              <option value="kmr" class="bg-[#141320]">کوردی (بادینی)</option>
+              <option value="ar" class="bg-[#141320]">العربية</option>
+              <option value="en" class="bg-[#141320]">English</option>
+            </select>
+            <i data-lucide="globe" class="w-3.5 h-3.5 text-gray-400 absolute end-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          </div>
+
+          <button id="landing-auth-btn" onclick="handleLandingAuthClick()"
+            class="px-3.5 sm:px-4 py-2 rounded-xl bg-[#5865f2] hover:bg-[#4752c4] text-white text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer shrink-0">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span data-i18n="login_btn">چوونەژوورەوە</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section id="hero" class="relative overflow-hidden pt-20 pb-24 sm:pt-28 sm:pb-32 px-4 text-center">
+      <div class="stars"></div>
+      <div class="relative z-10 max-w-4xl mx-auto">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-purple-500/15 border border-purple-400/30 text-purple-200 text-xs font-semibold mb-6">
+          <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+          <span>DealoraBot v4.0 • 24/7 Cloud</span>
+        </div>
+
+        <h1 data-i18n="hero_title" class="text-4xl sm:text-5xl md:text-6xl font-black text-white leading-[1.2] tracking-tight mb-6">
+          هەموو ئەوەی سێرڤەرەکەت پێویستییەتی،<br class="hidden sm:block" /> لە یەک بۆتدا.
+        </h1>
+
+        <p data-i18n="hero_subtitle" class="text-base sm:text-lg text-gray-300/85 max-w-2xl mx-auto leading-relaxed mb-10">
+          پاراستن و تۆمار و وەڵامی خۆکار و تیروپشک، لەگەڵ یەک باڵانسی پارێزراو کە لە هەموو سێرڤەرەکاندا لەگەڵتە.
+        </p>
+
+        <!-- Primary CTA Buttons -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5 mb-8">
+          <a href="https://discord.com/oauth2/authorize?client_id=1587867229444251832&permissions=8&integration_type=0&scope=bot"
+            target="_blank" rel="noopener noreferrer"
+            class="btn-cyan w-full sm:w-auto px-7 py-3.5 rounded-2xl font-bold text-sm sm:text-base flex items-center justify-center gap-2">
+            <i data-lucide="plus-circle" class="w-5 h-5"></i>
+            <span data-i18n="hero_add_bot">DealoraBot بۆ سێرڤەرەکەت زیاد بکە</span>
+          </a>
+
+          <button onclick="openDashboard()"
+            class="w-full sm:w-auto px-7 py-3.5 rounded-2xl glass hover:bg-white/10 border border-white/15 font-bold text-sm sm:text-base text-white flex items-center justify-center gap-2 transition cursor-pointer">
+            <i data-lucide="layout-dashboard" class="w-5 h-5 text-purple-300"></i>
+            <span data-i18n="hero_open_dash">داشبۆرد بکەرەوە</span>
+          </button>
+        </div>
+
+        <!-- Stats Row -->
+        <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs sm:text-sm text-gray-400">
+          <span><strong class="text-white">2,253</strong> <span data-i18n="stat_servers_lbl">سێرڤەر</span></span>
+          <span class="text-purple-500">•</span>
+          <span><strong class="text-white">1.6M</strong> <span data-i18n="stat_members_lbl">ئەندام</span></span>
+          <span class="text-purple-500">•</span>
+          <span><strong class="text-cyan-300">22</strong> <span data-i18n="stat_prem_lbl">بۆتی پریمیۆم</span></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Discord Chat Preview -->
+    <section id="preview" class="py-12 px-4 max-w-5xl mx-auto w-full">
+      <div class="rounded-3xl overflow-hidden border border-white/10 shadow-2xl bg-[#1e1f22] flex flex-col md:flex-row">
+        <!-- Mini Discord Server Channels -->
+        <div class="w-full md:w-60 bg-[#2b2d31] p-4 border-b md:border-b-0 md:border-e border-black/30 shrink-0">
+          <div class="flex items-center gap-2.5 pb-3 mb-3 border-b border-white/10">
+            <svg class="w-7 h-7"><use href="#dealora-logo"></use></svg>
+            <span class="font-bold text-sm text-white">Dealora Store</span>
+          </div>
+          <div class="space-y-1 text-xs font-medium text-gray-400">
+            <div class="px-2.5 py-1.5 rounded-lg hover:bg-white/5"># welcome</div>
+            <div class="px-2.5 py-1.5 rounded-lg bg-[#404249] text-white"># general</div>
+            <div class="px-2.5 py-1.5 rounded-lg hover:bg-white/5"># transfers</div>
+            <div class="px-2.5 py-1.5 rounded-lg hover:bg-white/5"># giveaways</div>
+            <div class="px-2.5 py-1.5 rounded-lg hover:bg-white/5"># logs</div>
+          </div>
+        </div>
+
+        <!-- Discord Chat Area -->
+        <div class="flex-1 p-5 sm:p-6 space-y-5 bg-[#313338]">
+          <div class="flex items-center gap-2 text-sm font-bold text-white pb-2 border-b border-white/10">
+            <span class="text-gray-400">#</span> general
+          </div>
+
+          <!-- User command -->
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-full bg-amber-600 flex items-center justify-center font-bold text-sm text-white shrink-0">N</div>
+            <div>
+              <p class="text-xs font-bold text-white">nour <span class="text-[10px] text-gray-400 font-normal ms-1.5">Today at 21:14</span></p>
+              <p class="text-sm text-gray-200 mt-1">
+                <span class="bg-[#5865f2]/25 text-indigo-300 px-1.5 py-0.5 rounded font-mono text-xs">/transfer</span>
+                user: <span class="bg-[#5865f2]/25 text-indigo-300 px-1 rounded">@omar</span>
+                amount: <span class="font-mono text-cyan-300">100000</span>
+              </p>
+            </div>
+          </div>
+
+          <!-- DealoraBot Embed with interactive PIN -->
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-full bg-[#131624] border border-cyan-400/40 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6"><use href="#dealora-logo"></use></svg>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-xs font-bold text-white flex items-center gap-1.5">
+                DealoraBot
+                <span class="text-[9px] bg-[#5865f2] text-white px-1.5 py-0.5 rounded font-semibold">APP</span>
+                <span class="text-[10px] text-gray-400 font-normal">Today at 21:14</span>
+              </p>
+
+              <div class="mt-2 p-4 rounded-lg bg-[#2b2d31] border-s-4 border-cyan-400 max-w-md space-y-2">
+                <p data-i18n="pin_title" class="font-bold text-sm text-white">پشتڕاستکردنەوە بە PIN</p>
+                <p class="text-xs text-gray-300 leading-relaxed">
+                  nour، بڕی: <strong class="text-cyan-300">$100,000</strong><br />
+                  بۆ: <strong>@omar</strong><br />
+                  <span data-i18n="pin_desc">بۆ پشتڕاستکردنەوەی پارەدانەکەت، تکایە لە دوگمەکانی خوارەوە هەڵبژێرە:</span>
+                </p>
+              </div>
+
+              <div class="flex flex-wrap gap-2 mt-2.5">
+                <button onclick="simulatePinAction(true)" class="px-4 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition cursor-pointer">
+                  <span data-i18n="pin_btn_ok">کۆدی PIN بنووسە</span>
+                </button>
+                <button onclick="simulatePinAction(false)" class="px-4 py-1.5 rounded-md bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition cursor-pointer">
+                  <span data-i18n="pin_btn_cancel">هەڵوەشاندنەوە</span>
+                </button>
+              </div>
+
+              <div id="pin-result-msg" class="hidden mt-3 p-2.5 rounded-lg text-xs font-medium bg-emerald-500/15 border border-emerald-500/30 text-emerald-300"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Highlights -->
+    <section id="features" class="py-16 px-4 max-w-6xl mx-auto w-full">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="glass-card rounded-2xl p-6">
+          <div class="w-11 h-11 rounded-xl bg-cyan-400/15 text-cyan-300 flex items-center justify-center mb-4">
+            <i data-lucide="shield-check" class="w-6 h-6"></i>
+          </div>
+          <h3 data-i18n="feat_1_title" class="font-bold text-white mb-1.5">پاراستنی تەواو</h3>
+          <p data-i18n="feat_1_desc" class="text-xs text-gray-400 leading-relaxed">دژە سپام، دژە لینک و تۆماری ڕووداوەکان بە شێوەی خۆکار.</p>
+        </div>
+        <div class="glass-card rounded-2xl p-6">
+          <div class="w-11 h-11 rounded-xl bg-purple-500/15 text-purple-300 flex items-center justify-center mb-4">
+            <i data-lucide="wallet" class="w-6 h-6"></i>
+          </div>
+          <h3 data-i18n="feat_2_title" class="font-bold text-white mb-1.5">یەک باڵانسی پارێزراو</h3>
+          <p data-i18n="feat_2_desc" class="text-xs text-gray-400 leading-relaxed">باڵانسەکەت لە هەموو سێرڤەرەکاندا کار دەکات بە پشتڕاستکردنەوەی PIN.</p>
+        </div>
+        <div class="glass-card rounded-2xl p-6">
+          <div class="w-11 h-11 rounded-xl bg-fuchsia-500/15 text-fuchsia-300 flex items-center justify-center mb-4">
+            <i data-lucide="crown" class="w-6 h-6"></i>
+          </div>
+          <h3 data-i18n="feat_3_title" class="font-bold text-white mb-1.5">پریمیۆمی تایبەت</h3>
+          <p data-i18n="feat_3_desc" class="text-xs text-gray-400 leading-relaxed">ناو، لۆگۆ، بانەر و پێشگری بۆتەکەت بۆ سێرڤەرەکەت بگۆڕە.</p>
+        </div>
+        <div class="glass-card rounded-2xl p-6">
+          <div class="w-11 h-11 rounded-xl bg-emerald-500/15 text-emerald-300 flex items-center justify-center mb-4">
+            <i data-lucide="languages" class="w-6 h-6"></i>
+          </div>
+          <h3 data-i18n="feat_4_title" class="font-bold text-white mb-1.5">٤ زمان لە یەک کاتدا</h3>
+          <p data-i18n="feat_4_desc" class="text-xs text-gray-400 leading-relaxed">کوردی سۆرانی، بادینی، عەرەبی و ئینگلیزی بە گۆڕانی خێرا.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trusted Servers Grid -->
+    <section id="servers" class="py-16 px-4 max-w-6xl mx-auto w-full">
+      <div class="text-center mb-10">
+        <span data-i18n="trusted_badge" class="text-xs font-bold text-cyan-300 uppercase tracking-widest">جێی متمانەی</span>
+        <h2 data-i18n="trusted_title" class="text-2xl sm:text-4xl font-black text-white mt-2">
+          2,253 سێرڤەر پشت بە DealoraBot دەبەستن
+        </h2>
+      </div>
+
+      <div id="trusted-servers-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="mt-auto border-t border-white/10 py-8 px-4 text-center text-xs text-gray-500">
+      <p>© 2026 <strong class="text-gray-300">DealoraBot</strong>. All rights reserved.</p>
+    </footer>
+  </div>
+
+  <!-- ==================== VIEW 2: DASHBOARD ==================== -->
+  <div id="dashboard-view" class="hidden relative z-10 min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Sidebar -->
+    <aside id="dash-sidebar" class="fixed lg:sticky top-0 inset-y-0 start-0 z-50 w-72 glass border-e border-white/10 flex flex-col h-screen transition-transform duration-300 -translate-x-full lg:translate-x-0 rtl:translate-x-full rtl:lg:translate-x-0">
+      <!-- Brand -->
+      <div class="p-5 border-b border-white/10 flex items-center justify-between">
+        <button onclick="backToLanding()" class="flex items-center gap-2.5 cursor-pointer">
+          <svg class="w-9 h-9"><use href="#dealora-logo"></use></svg>
+          <span class="text-xl font-black text-white">Dealora<span class="text-cyan-300">Bot</span></span>
+        </button>
+        <button onclick="toggleSidebar()" class="lg:hidden p-1.5 rounded-lg text-gray-400 hover:bg-white/10">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- User Profile Card -->
+      <div class="p-4 border-b border-white/10">
+        <div class="flex flex-col items-center text-center p-4 rounded-2xl bg-gradient-to-b from-purple-900/35 to-cyan-900/15 border border-white/10">
+          <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-600 to-cyan-500 flex items-center justify-center text-2xl font-black text-white shadow-lg shadow-purple-600/30 mb-2.5">
+            <span id="dash-avatar-letter">H</span>
+          </div>
+          <p id="dash-username" class="font-bold text-white text-sm">Hashim</p>
+          <span class="text-[11px] text-emerald-400 flex items-center gap-1 mt-0.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span data-i18n="session_saved">لۆگین پارێزراوە</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Sidebar Navigation -->
+      <nav class="flex-1 overflow-y-auto p-3 space-y-1 text-sm">
+        <p data-i18n="sidebar_group_space" class="px-3 pt-2 pb-1 text-[10px] font-bold text-gray-500 uppercase tracking-wider">شوێنی تۆ</p>
+        <button onclick="switchDashTab('overview')" data-tab="overview" class="dash-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition cursor-pointer">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i>
+          <span data-i18n="tab_overview">سەرەکی</span>
+        </button>
+        <button onclick="switchDashTab('servers')" data-tab="servers" class="dash-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition cursor-pointer">
+          <i data-lucide="server" class="w-4 h-4"></i>
+          <span data-i18n="tab_servers">سێرڤەرەکانت</span>
+        </button>
+
+        <p data-i18n="sidebar_group_acc" class="px-3 pt-4 pb-1 text-[10px] font-bold text-gray-500 uppercase tracking-wider">هەژمارەکەت</p>
+        <button onclick="switchDashTab('balance')" data-tab="balance" class="dash-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition cursor-pointer">
+          <i data-lucide="wallet" class="w-4 h-4"></i>
+          <span data-i18n="tab_balance">بالانس و مامەڵەکان</span>
+        </button>
+        <button onclick="switchDashTab('daily')" data-tab="daily" class="dash-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition cursor-pointer">
+          <i data-lucide="gift" class="w-4 h-4"></i>
+          <span data-i18n="tab_daily">پاداشتی ڕۆژانە</span>
+        </button>
+        <button onclick="switchDashTab('premium')" data-tab="premium" class="dash-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-medium transition cursor-pointer">
+          <span class="flex items-center gap-3">
+            <i data-lucide="crown" class="w-4 h-4 text-cyan-300"></i>
+            <span data-i18n="tab_premium">پاکێج و ئابوونەکان</span>
+          </span>
+          <span class="text-[9px] font-black px-1.5 py-0.5 rounded bg-cyan-400/20 text-cyan-300 border border-cyan-400/30">PRO</span>
+        </button>
+        <button onclick="switchDashTab('commands')" data-tab="commands" class="dash-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition cursor-pointer">
+          <i data-lucide="code-2" class="w-4 h-4"></i>
+          <span data-i18n="tab_commands">فەرمانەکان و کۆد</span>
+        </button>
+        <button onclick="switchDashTab('security')" data-tab="security" class="dash-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition cursor-pointer">
+          <i data-lucide="shield-lock" class="w-4 h-4"></i>
+          <span data-i18n="tab_security">پاراستن و کلیلەکان</span>
+        </button>
+      </nav>
+
+      <!-- Logout -->
+      <div class="p-3 border-t border-white/10">
+        <button onclick="handleLogout()" class="w-full py-2.5 px-3.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          <span data-i18n="btn_logout">دەرچوون (Logout)</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Dashboard Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-30 glass border-b border-white/10 px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-xl bg-white/5 border border-white/10 text-gray-300">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div class="text-xs sm:text-sm text-gray-400 flex items-center gap-2">
+            <span data-i18n="sidebar_group_space">شوێنی تۆ</span>
+            <span>/</span>
+            <strong id="dash-breadcrumb" class="text-white">سەرەکی</strong>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <button onclick="backToLanding()" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-gray-300 transition cursor-pointer">
+            <i data-lucide="home" class="w-3.5 h-3.5"></i>
+            <span data-i18n="back_home">ماڵپەڕی سەرەکی</span>
+          </button>
+          <select id="dash-lang-select" onchange="setLanguage(this.value)"
+            class="px-2.5 py-1.5 rounded-xl bg-white/5 border border-white/15 text-xs font-medium text-gray-200 focus:outline-none focus:border-cyan-400 cursor-pointer">
+            <option value="ckb" class="bg-[#141320]">کوردی (سۆرانی)</option>
+            <option value="kmr" class="bg-[#141320]">کوردی (بادینی)</option>
+            <option value="ar" class="bg-[#141320]">العربية</option>
+            <option value="en" class="bg-[#141320]">English</option>
+          </select>
+        </div>
+      </header>
+
+      <!-- Tab Panels Container -->
+      <main class="p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto space-y-6">
+
+        <!-- ===== TAB: OVERVIEW ===== -->
+        <section id="dash-tab-overview" class="dash-panel view-fade space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 class="text-2xl sm:text-3xl font-black text-white">
+                <span data-i18n="welcome_back">بەخێربێیت</span>, <span id="welcome-username" class="text-cyan-300">Hashim</span>
+              </h1>
+              <p data-i18n="overview_sub" class="text-xs sm:text-sm text-gray-400 mt-1">
+                لە یەک شوێنەوە چاودێریی هەژمارەکەت بکە و سێرڤەرەکەت ڕێکبخە.
+              </p>
+            </div>
+            <button onclick="switchDashTab('servers')" class="btn-cyan px-5 py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 shrink-0 cursor-pointer">
+              <i data-lucide="settings" class="w-4 h-4"></i>
+              <span data-i18n="btn_manage_server">بەڕێوەبردنی سێرڤەر</span>
+            </button>
+          </div>
+
+          <!-- Hero Balance Card + Server Box -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div class="lg:col-span-2 glass rounded-3xl p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 border border-cyan-400/20 relative overflow-hidden">
+              <div>
+                <p data-i18n="lbl_available_balance" class="text-xs text-gray-400 font-medium flex items-center gap-1.5 mb-2">
+                  <i data-lucide="wallet" class="w-4 h-4 text-cyan-300"></i>
+                  باڵانسی بەردەستت
+                </p>
+                <p class="text-3xl sm:text-4xl font-black text-white font-mono tracking-tight">
+                  <span id="overview-balance-val">250,000,000</span>
+                  <span class="text-sm font-sans font-bold text-cyan-300 ms-1">Dealora</span>
+                </p>
+                <button onclick="switchDashTab('balance')" class="mt-4 text-xs font-bold text-cyan-300 hover:underline flex items-center gap-1 cursor-pointer">
+                  <span data-i18n="view_tx_history">بینینی مێژووی مامەڵەکان</span>
+                  <i data-lucide="arrow-left" class="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180"></i>
+                </button>
+              </div>
+              <div class="w-24 h-24 rounded-full bg-cyan-400/10 border border-cyan-400/25 flex items-center justify-center shrink-0">
+                <svg class="w-14 h-14"><use href="#dealora-logo"></use></svg>
+              </div>
+            </div>
+
+            <div class="glass rounded-3xl p-6 flex flex-col justify-between">
+              <div>
+                <p data-i18n="tab_servers" class="text-xs text-gray-400 mb-2">سێرڤەرەکانت</p>
+                <p id="overview-selected-srv" class="font-bold text-white text-lg">Kurdistan Gaming</p>
+                <p data-i18n="overview_srv_note" class="text-xs text-gray-400 mt-1">بۆتەکە ئامادەیە بۆ بەڕێوەبردن و گۆڕانکاری خێرا.</p>
+              </div>
+              <button onclick="switchDashTab('servers')" class="mt-4 text-xs font-bold text-purple-300 hover:underline flex items-center gap-1 cursor-pointer">
+                <span data-i18n="view_your_servers">بینینی سێرڤەرەکانت</span>
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Stats Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="glass-card rounded-2xl p-5">
+              <p data-i18n="stat_your_servers" class="text-xs text-gray-400">سێرڤەرەکانت</p>
+              <p id="stat-servers-count" class="text-3xl font-black text-white mt-2">3</p>
+              <p data-i18n="stat_each_cfg" class="text-[11px] text-gray-500 mt-1">هەر سێرڤەرێک ڕێکخستنی خۆی هەیە</p>
+            </div>
+            <div class="glass-card rounded-2xl p-5">
+              <p data-i18n="stat_acc_tx" class="text-xs text-gray-400">مامەڵەکانی هەژمار</p>
+              <p id="stat-tx-count" class="text-3xl font-black text-white mt-2">1</p>
+              <p data-i18n="stat_latest_log" class="text-[11px] text-gray-500 mt-1">لە نوێترین تۆمارە بەردەستەکاندا</p>
+            </div>
+            <div class="glass-card rounded-2xl p-5">
+              <p data-i18n="stat_online_bots" class="text-xs text-gray-400">بۆتە ئۆنلاینەکانت</p>
+              <p id="stat-prem-count" class="text-3xl font-black text-cyan-300 mt-2">0</p>
+              <p class="text-[11px] text-gray-500 mt-1"><span data-i18n="stat_from_subs">پریمیۆمی چالاک</span></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== TAB: SERVERS ===== -->
+        <section id="dash-tab-servers" class="dash-panel hidden view-fade space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 data-i18n="tab_servers" class="text-2xl font-black text-white">سێرڤەرەکانت</h2>
+              <p data-i18n="servers_sub" class="text-xs text-gray-400 mt-1">سێرڤەرێک هەڵبژێرە بۆ گۆڕینی پێشگر، ناو و لۆگۆی بۆت.</p>
+            </div>
+            <a href="https://discord.com/oauth2/authorize?client_id=1587867229444251832&permissions=8&integration_type=0&scope=bot"
+              target="_blank" rel="noopener noreferrer"
+              class="btn-purple px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 shrink-0">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span data-i18n="btn_add_new_srv">DealoraBot بۆ سێرڤەرێکی نوێ زیاد بکە</span>
+            </a>
+          </div>
+
+          <div id="dash-servers-list" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+          <!-- Active Server Custom Branding Editor (Unlocked after Premium!) -->
+          <div class="glass rounded-3xl p-6 space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <h3 class="font-bold text-white flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-5 h-5 text-cyan-300"></i>
+                <span data-i18n="branding_editor_title">ڕێکخستنی ناسنامەی بۆت لە سێرڤەر</span>
+              </h3>
+              <span id="branding-status-badge" class="text-xs px-3 py-1 rounded-full font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Locked — Needs Premium</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label data-i18n="lbl_bot_name" class="block text-xs text-gray-400 mb-1.5">ناوی بۆت لە سێرڤەر</label>
+                <input id="srv-bot-name" type="text" class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white text-sm focus:outline-none focus:border-cyan-400" />
+              </div>
+              <div>
+                <label data-i18n="lbl_bot_prefix" class="block text-xs text-gray-400 mb-1.5">پێشگری بۆت (Prefix)</label>
+                <input id="srv-bot-prefix" type="text" maxlength="4" class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white text-sm focus:outline-none focus:border-cyan-400" />
+              </div>
+              <div>
+                <label data-i18n="lbl_bot_avatar" class="block text-xs text-gray-400 mb-1.5">لینکی لۆگۆ (Avatar URL)</label>
+                <input id="srv-bot-avatar" type="text" placeholder="https://..." class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white text-sm focus:outline-none focus:border-cyan-400" />
+              </div>
+              <div>
+                <label data-i18n="lbl_bot_bio" class="block text-xs text-gray-400 mb-1.5">دەربارەی بۆت (Bio)</label>
+                <input id="srv-bot-bio" type="text" class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white text-sm focus:outline-none focus:border-cyan-400" />
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 pt-2">
+              <button onclick="saveServerBranding()" class="btn-cyan px-6 py-2.5 rounded-xl text-sm font-bold cursor-pointer">
+                <span data-i18n="btn_save_changes">پاشەکەوتکردنی گۆڕانکارییەکان</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== TAB: BALANCE ===== -->
+        <section id="dash-tab-balance" class="dash-panel hidden view-fade space-y-6">
+          <div class="glass rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-cyan-400/20">
+            <div>
+              <p data-i18n="lbl_available_balance" class="text-xs text-gray-400">باڵانسی بەردەستت</p>
+              <p class="text-4xl font-black font-mono text-white mt-1"><span id="balance-page-val">250,000,000</span> <span class="text-sm font-sans text-cyan-300">Dealora</span></p>
+            </div>
+            <button onclick="switchDashTab('daily')" class="btn-purple px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer">
+              <span data-i18n="btn_get_daily">وەرگرتنی پاداشتی ڕۆژانە</span>
+            </button>
+          </div>
+
+          <div class="glass rounded-3xl p-6">
+            <h3 data-i18n="tx_history_title" class="font-bold text-white mb-4">مێژووی مامەڵەکان</h3>
+            <div id="tx-history-list" class="space-y-3"></div>
+          </div>
+        </section>
+
+        <!-- ===== TAB: DAILY REWARD ===== -->
+        <section id="dash-tab-daily" class="dash-panel hidden view-fade">
+          <div class="glass rounded-3xl p-8 text-center max-w-lg mx-auto border border-purple-500/30 space-y-4">
+            <div class="w-20 h-20 mx-auto rounded-2xl bg-purple-500/20 border border-purple-400/30 flex items-center justify-center text-purple-300">
+              <i data-lucide="gift" class="w-10 h-10"></i>
+            </div>
+            <h2 data-i18n="tab_daily" class="text-2xl font-black text-white">پاداشتی ڕۆژانە</h2>
+            <p data-i18n="daily_desc" class="text-sm text-gray-300">ڕۆژانە <strong class="text-cyan-300">50,000,000 Dealora</strong> وەربگرە بۆ کڕینی پریمیۆم!</p>
+            <button onclick="claimDailyReward()" class="btn-cyan px-8 py-3 rounded-2xl font-bold text-sm cursor-pointer">
+              <span data-i18n="btn_claim_daily">وەرگرتنی +50,000,000</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- ===== TAB: PREMIUM & PACKAGES ===== -->
+        <section id="dash-tab-premium" class="dash-panel hidden view-fade space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="inline-block text-[10px] font-black tracking-widest uppercase px-2.5 py-1 rounded-full bg-white/10 text-cyan-300 border border-white/10 mb-2">DEALORABOT PREMIUM</span>
+              <h2 data-i18n="tab_premium" class="text-2xl sm:text-3xl font-black text-white">پاکێج و ئابوونەکان</h2>
+              <p data-i18n="prem_sub" class="text-xs sm:text-sm text-gray-400 mt-1">پریمیۆم بۆ سێرڤەرەکەت وەربگرە، و پارەکەی لە باڵانسی DealoraBot ت بدە.</p>
+            </div>
+            <div class="text-sm text-gray-300 bg-white/5 px-4 py-2 rounded-xl border border-white/10">
+              <span data-i18n="lbl_available_balance">باڵانسی بەردەستت:</span>
+              <strong id="prem-balance-val" class="font-mono text-cyan-300 ms-1">250,000,000</strong>
+            </div>
+          </div>
+
+          <!-- Premium Hero Banner -->
+          <div class="glass rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 border border-cyan-400/20">
+            <div class="space-y-3 text-center sm:text-start">
+              <span class="text-xs font-bold text-cyan-300">DealoraBot Premium</span>
+              <h3 data-i18n="prem_banner_title" class="text-2xl font-black text-white">DealoraBot بە ناسنامەی سێرڤەرەکەت</h3>
+              <p data-i18n="prem_banner_desc" class="text-xs sm:text-sm text-gray-300 max-w-xl leading-relaxed">
+                سێرڤەر و ماوە هەڵبژێرە، پاشان DealoraBot لە سێرڤەرەکەتدا بەو ناو و وێنە و بانەر و دەربارە و پێشگرە دەردەکەوێت کە خۆت هەڵیدەبژێریت.
+              </p>
+              <div class="flex flex-wrap items-center justify-center sm:justify-start gap-4 text-xs text-cyan-200 pt-1">
+                <span class="flex items-center gap-1"><i data-lucide="check" class="w-4 h-4 text-cyan-300"></i> <span data-i18n="prem_perk_1">ناو و وێنەی تایبەت</span></span>
+                <span class="flex items-center gap-1"><i data-lucide="check" class="w-4 h-4 text-cyan-300"></i> <span data-i18n="prem_perk_2">بانەر و دەربارە</span></span>
+                <span class="flex items-center gap-1"><i data-lucide="check" class="w-4 h-4 text-cyan-300"></i> <span data-i18n="prem_perk_3">پێشگری تایبەت</span></span>
+              </div>
+            </div>
+            <div class="w-24 h-24 shrink-0">
+              <svg class="w-full h-full"><use href="#dealora-logo"></use></svg>
+            </div>
+          </div>
+
+          <!-- Package Toggle Tabs -->
+          <div class="flex items-center gap-2">
+            <button class="px-4 py-2 rounded-xl bg-cyan-400 text-[#091314] text-xs font-bold flex items-center gap-2">
+              <i data-lucide="server" class="w-4 h-4"></i>
+              <span data-i18n="prem_tab_server">پریمیۆمی سێرڤەر</span>
+            </button>
+            <button class="px-4 py-2 rounded-xl bg-white/5 text-gray-400 text-xs font-medium border border-white/10 flex items-center gap-2 cursor-not-allowed">
+              <i data-lucide="bot" class="w-4 h-4"></i>
+              <span data-i18n="prem_tab_custom">بۆتی تایبەت</span>
+              <span class="text-[9px] bg-white/10 px-1.5 py-0.5 rounded">بەم زووانە</span>
+            </button>
+          </div>
+
+          <!-- Packages + Order Summary Grid -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- Package 1: 1 Month -->
+            <div onclick="selectPackage('month')" id="pkg-card-month" class="glass rounded-3xl p-6 flex flex-col justify-between cursor-pointer border-2 transition">
+              <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                  <span id="pkg-radio-month" class="w-5 h-5 rounded-full border-2 border-cyan-300 flex items-center justify-center"><span class="w-2.5 h-2.5 rounded-full bg-cyan-300"></span></span>
+                  <i data-lucide="crown" class="w-5 h-5 text-cyan-300"></i>
+                </div>
+                <div>
+                  <h4 data-i18n="pkg_month_title" class="text-xl font-black text-white">مانگێکی تەواو</h4>
+                  <p data-i18n="pkg_month_days" class="text-xs text-gray-400 mt-1">30 ڕۆژ ناسنامەی تایبەت</p>
+                </div>
+                <p class="text-2xl font-black font-mono text-white">200,000,000 <span class="text-xs font-sans text-gray-400 block">Dealora</span></p>
+              </div>
+              <div id="pkg-btn-month" class="mt-6 py-2.5 rounded-xl text-center text-xs font-bold border border-cyan-400/50 text-cyan-300">پاکێجی هەڵبژێردراو</div>
+            </div>
+
+            <!-- Package 2: 2 Weeks -->
+            <div onclick="selectPackage('twoWeeks')" id="pkg-card-twoWeeks" class="glass rounded-3xl p-6 flex flex-col justify-between cursor-pointer border-2 transition">
+              <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                  <span id="pkg-radio-twoWeeks" class="w-5 h-5 rounded-full border-2 border-gray-500 flex items-center justify-center"></span>
+                  <i data-lucide="crown" class="w-5 h-5 text-purple-300"></i>
+                </div>
+                <div>
+                  <h4 data-i18n="pkg_2w_title" class="text-xl font-black text-white">دوو هەفتە</h4>
+                  <p data-i18n="pkg_2w_days" class="text-xs text-gray-400 mt-1">14 ڕۆژ ناسنامەی تایبەت</p>
+                </div>
+                <p class="text-2xl font-black font-mono text-white">120,000,000 <span class="text-xs font-sans text-gray-400 block">Dealora</span></p>
+              </div>
+              <div id="pkg-btn-twoWeeks" class="mt-6 py-2.5 rounded-xl text-center text-xs font-bold border border-white/15 text-gray-300">هەڵبژاردنی پاکێج</div>
+            </div>
+
+            <!-- Order Summary Panel -->
+            <div class="glass rounded-3xl p-6 space-y-4 border border-white/10">
+              <div>
+                <h4 data-i18n="summary_title" class="text-lg font-bold text-white">پوختەی هەڵبژاردنەکەت</h4>
+                <p data-i18n="summary_sub" class="text-[11px] text-gray-400">پێش بەردەوامبوون سەیری وردەکارییەکان بکە</p>
+              </div>
+
+              <div class="space-y-2 text-sm border-y border-white/10 py-3">
+                <div class="flex justify-between">
+                  <span data-i18n="summary_pkg" class="text-gray-400">پاکێج</span>
+                  <strong id="summary-pkg-name" class="text-white">مانگێکی تەواو</strong>
+                </div>
+                <div class="flex justify-between">
+                  <span data-i18n="summary_dur" class="text-gray-400">ماوە</span>
+                  <strong id="summary-pkg-days" class="text-white">30 ڕۆژ</strong>
+                </div>
+                <div class="flex justify-between pt-2">
+                  <span data-i18n="summary_total" class="text-gray-300 font-bold">کۆی گشتی</span>
+                  <strong id="summary-pkg-price" class="font-mono text-cyan-300 text-lg">200,000,000</strong>
+                </div>
+              </div>
+
+              <div>
+                <label data-i18n="lbl_select_srv" class="block text-xs text-gray-400 mb-1.5">سێرڤەر</label>
+                <select id="prem-server-select" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-sm text-white focus:outline-none focus:border-cyan-400"></select>
+              </div>
+
+              <a href="https://discord.com/oauth2/authorize?client_id=1587867229444251832&permissions=8&integration_type=0&scope=bot"
+                target="_blank" rel="noopener noreferrer"
+                class="w-full py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-gray-200 flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span data-i18n="btn_add_new_srv">DealoraBot بۆ سێرڤەرێکی نوێ زیاد بکە</span>
+              </a>
+
+              <div id="prem-insufficient-box" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-300 text-xs font-bold text-center">
+                <span data-i18n="err_insufficient">بالانسەکەت بەشی ئەم پاکێجە ناکات.</span>
+              </div>
+
+              <button id="prem-buy-btn" onclick="purchasePremium()" class="btn-cyan w-full py-3 rounded-xl font-bold text-sm cursor-pointer">
+                <span data-i18n="btn_buy_pkg">کڕینی پاکێج</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== TAB: CUSTOM COMMANDS & CODE EDITOR ===== -->
+        <section id="dash-tab-commands" class="dash-panel hidden view-fade space-y-6">
+          <div class="glass rounded-3xl p-6 space-y-4">
+            <h3 data-i18n="cmd_add_heading" class="text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="terminal" class="w-5 h-5 text-cyan-300"></i>
+              زیادکردنی فەرمانی نوێ (Custom Commands)
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <input id="cmd-trigger" type="text" placeholder="!salam /help"
+                class="px-4 py-2.5 rounded-xl bg-black/40 border border-white/15 text-sm text-white focus:outline-none focus:border-cyan-400" />
+              <input id="cmd-category" type="text" placeholder="General"
+                class="px-4 py-2.5 rounded-xl bg-black/40 border border-white/15 text-sm text-white focus:outline-none focus:border-cyan-400" />
+              <input id="cmd-response" type="text" placeholder="Bot response..."
+                class="md:col-span-2 px-4 py-2.5 rounded-xl bg-black/40 border border-white/15 text-sm text-white focus:outline-none focus:border-cyan-400" />
+            </div>
+            <div class="flex justify-end">
+              <button onclick="addCustomCommand()" class="btn-purple px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span data-i18n="btn_add_cmd">زیادکردنی فەرمان</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="glass rounded-3xl p-6">
+              <h4 data-i18n="cmd_active_list" class="font-bold text-white mb-4">فەرمانە چالاکەکان</h4>
+              <div id="custom-cmds-list" class="space-y-2.5"></div>
+            </div>
+
+            <!-- Live JSON Config Code Editor -->
+            <div class="glass rounded-3xl p-6 flex flex-col">
+              <div class="flex items-center justify-between mb-3">
+                <h4 class="font-bold text-white text-sm flex items-center gap-2">
+                  <i data-lucide="file-json" class="w-4 h-4 text-cyan-300"></i>
+                  dealorabot.config.json
+                </h4>
+                <button onclick="copyConfigCode()" class="text-[11px] px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-gray-200 cursor-pointer">Copy</button>
+              </div>
+              <pre id="live-code-editor" class="flex-1 p-4 rounded-2xl bg-[#0b0d14] border border-white/10 text-xs font-mono text-cyan-200 overflow-x-auto max-h-80 leading-relaxed" dir="ltr"></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== TAB: SECURITY (MASKED CREDENTIALS) ===== -->
+        <section id="dash-tab-security" class="dash-panel hidden view-fade space-y-6">
+          <div class="glass rounded-3xl p-6 border border-amber-500/30 bg-amber-950/10 flex items-start gap-3">
+            <i data-lucide="alert-triangle" class="w-6 h-6 text-amber-400 shrink-0 mt-0.5"></i>
+            <div>
+              <h3 data-i18n="sec_warn_title" class="font-bold text-amber-300 text-sm">ئاگاداری ئاسایش</h3>
+              <p data-i18n="sec_warn_desc" class="text-xs text-amber-200/80 mt-1">هەرگیز تۆکنی بۆتەکەت لەگەڵ کەسی تر بەش مەکە. هەموو زانیارییەکان بە شێوەی شاراوە دانراون.</p>
+            </div>
+          </div>
+
+          <div class="glass rounded-3xl p-6 space-y-5">
+            <h3 data-i18n="tab_security" class="text-lg font-bold text-white">پاراستن و کلیلەکان</h3>
+
+            <div>
+              <label class="block text-xs text-gray-400 mb-1.5">Bot Client ID</label>
+              <div class="flex gap-2" dir="ltr">
+                <input id="sec-client-id" type="password" readonly value="1587867229444251832"
+                  class="flex-1 px-4 py-2.5 rounded-xl bg-black/50 border border-white/15 font-mono text-sm text-white focus:outline-none" />
+                <button onclick="toggleSecret('sec-client-id', this)" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-gray-200 cursor-pointer"><i data-lucide="eye" class="w-4 h-4"></i></button>
+                <button onclick="copyText('1587867229444251832')" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-gray-200 cursor-pointer"><i data-lucide="copy" class="w-4 h-4"></i></button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs text-gray-400 mb-1.5">Bot Token / Secret</label>
+              <div class="flex gap-2" dir="ltr">
+                <input id="sec-token" type="password" readonly value="gWWmQ95PC05x02ueKJ1euck_9giGNL99"
+                  class="flex-1 px-4 py-2.5 rounded-xl bg-black/50 border border-white/15 font-mono text-sm text-white focus:outline-none" />
+                <button onclick="toggleSecret('sec-token', this)" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-gray-200 cursor-pointer"><i data-lucide="eye" class="w-4 h-4"></i></button>
+                <button onclick="copyText('gWWmQ95PC05x02ueKJ1euck_9giGNL99')" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-gray-200 cursor-pointer"><i data-lucide="copy" class="w-4 h-4"></i></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    // ---------- 1. 4-LANGUAGE TRANSLATIONS ----------
+    const i18n = {
+      ckb: {
+        dir: 'rtl',
+        nav_features: 'تواناکان',
+        nav_commands_link: 'فەرمانەکان',
+        nav_premium: 'پریمیۆم',
+        nav_servers_link: 'پێشەنگەکان',
+        login_btn: 'چوونەژوورەوە',
+        login_modal_title: 'چوونەژوورەوە بۆ DealoraBot',
+        login_modal_desc: 'ئەکاونتی دیسکۆردەکەت پاشەکەوت دەبێت و بە دەرچوون لە وێبسایت لۆگئاوت نابێت.',
+        login_username_label: 'ناوی دیسکۆرد (Username)',
+        hero_title: 'هەموو ئەوەی سێرڤەرەکەت پێویستییەتی، لە یەک بۆتدا.',
+        hero_subtitle: 'پاراستن و تۆمار و وەڵامی خۆکار و تیروپشک، لەگەڵ یەک باڵانسی پارێزراو کە لە هەموو سێرڤەرەکاندا لەگەڵتە.',
+        hero_add_bot: 'DealoraBot بۆ سێرڤەرەکەت زیاد بکە',
+        hero_open_dash: 'داشبۆرد بکەرەوە',
+        stat_servers_lbl: 'سێرڤەر',
+        stat_members_lbl: 'ئەندام',
+        stat_prem_lbl: 'بۆتی پریمیۆم',
+        pin_title: 'پشتڕاستکردنەوە بە PIN',
+        pin_desc: 'بۆ پشتڕاستکردنەوەی پارەدانەکەت، تکایە لە دوگمەکانی خوارەوە هەڵبژێرە:',
+        pin_btn_ok: 'کۆدی PIN بنووسە',
+        pin_btn_cancel: 'هەڵوەشاندنەوە',
+        feat_1_title: 'پاراستنی تەواو',
+        feat_1_desc: 'دژە سپام، دژە لینک و تۆماری ڕووداوەکان بە شێوەی خۆکار.',
+        feat_2_title: 'یەک باڵانسی پارێزراو',
+        feat_2_desc: 'باڵانسەکەت لە هەموو سێرڤەرەکاندا کار دەکات بە پشتڕاستکردنەوەی PIN.',
+        feat_3_title: 'پریمیۆمی تایبەت',
+        feat_3_desc: 'ناو، لۆگۆ، بانەر و پێشگری بۆتەکەت بۆ سێرڤەرەکەت بگۆڕە.',
+        feat_4_title: '٤ زمان لە یەک کاتدا',
+        feat_4_desc: 'کوردی سۆرانی، بادینی، عەرەبی و ئینگلیزی بە گۆڕانی خێرا.',
+        trusted_badge: 'جێی متمانەی',
+        trusted_title: '2,253 سێرڤەر پشت بە DealoraBot دەبەستن',
+        session_saved: 'لۆگین پارێزراوە',
+        sidebar_group_space: 'شوێنی تۆ',
+        sidebar_group_acc: 'هەژمارەکەت',
+        tab_overview: 'سەرەکی',
+        tab_servers: 'سێرڤەرەکانت',
+        tab_balance: 'بالانس و مامەڵەکان',
+        tab_daily: 'پاداشتی ڕۆژانە',
+        tab_premium: 'پاکێج و ئابوونەکان',
+        tab_commands: 'فەرمانەکان و کۆد',
+        tab_security: 'پاراستن و کلیلەکان',
+        btn_logout: 'دەرچوون (Logout)',
+        back_home: 'ماڵپەڕی سەرەکی',
+        welcome_back: 'بەخێربێیت',
+        overview_sub: 'لە یەک شوێنەوە چاودێریی هەژمارەکەت بکە و سێرڤەرەکەت ڕێکبخە.',
+        btn_manage_server: 'بەڕێوەبردنی سێرڤەر',
+        lbl_available_balance: 'باڵانسی بەردەستت',
+        view_tx_history: 'بینینی مێژووی مامەڵەکان',
+        overview_srv_note: 'بۆتەکە ئامادەیە بۆ بەڕێوەبردن و گۆڕانکاری خێرا.',
+        view_your_servers: 'بینینی سێرڤەرەکانت',
+        stat_your_servers: 'سێرڤەرەکانت',
+        stat_each_cfg: 'هەر سێرڤەرێک ڕێکخستنی خۆی هەیە',
+        stat_acc_tx: 'مامەڵەکانی هەژمار',
+        stat_latest_log: 'لە نوێترین تۆمارە بەردەستەکاندا',
+        stat_online_bots: 'بۆتە ئۆنلاینەکانت',
+        stat_from_subs: 'پریمیۆمی چالاک',
+        servers_sub: 'سێرڤەرێک هەڵبژێرە بۆ گۆڕینی پێشگر، ناو و لۆگۆی بۆت.',
+        btn_add_new_srv: 'DealoraBot بۆ سێرڤەرێکی نوێ زیاد بکە',
+        branding_editor_title: 'ڕێکخستنی ناسنامەی بۆت لە سێرڤەر',
+        lbl_bot_name: 'ناوی بۆت لە سێرڤەر',
+        lbl_bot_prefix: 'پێشگری بۆت (Prefix)',
+        lbl_bot_avatar: 'لینکی لۆگۆ (Avatar URL)',
+        lbl_bot_bio: 'دەربارەی بۆت (Bio)',
+        btn_save_changes: 'پاشەکەوتکردنی گۆڕانکارییەکان',
+        btn_get_daily: 'وەرگرتنی پاداشتی ڕۆژانە',
+        tx_history_title: 'مێژووی مامەڵەکان',
+        daily_desc: 'ڕۆژانە 50,000,000 Dealora وەربگرە بۆ کڕینی پریمیۆم!',
+        btn_claim_daily: 'وەرگرتنی +50,000,000',
+        prem_sub: 'پریمیۆم بۆ سێرڤەرەکەت وەربگرە، و پارەکەی لە باڵانسی DealoraBot ت بدە.',
+        prem_banner_title: 'DealoraBot بە ناسنامەی سێرڤەرەکەت',
+        prem_banner_desc: 'سێرڤەر و ماوە هەڵبژێرە، پاشان DealoraBot لە سێرڤەرەکەتدا بەو ناو و وێنە و بانەر و دەربارە و پێشگرە دەردەکەوێت کە خۆت هەڵیدەبژێریت.',
+        prem_perk_1: 'ناو و وێنەی تایبەت',
+        prem_perk_2: 'بانەر و دەربارە',
+        prem_perk_3: 'پێشگری تایبەت',
+        prem_tab_server: 'پریمیۆمی سێرڤەر',
+        prem_tab_custom: 'بۆتی تایبەت',
+        pkg_month_title: 'مانگێکی تەواو',
+        pkg_month_days: '30 ڕۆژ ناسنامەی تایبەت',
+        pkg_2w_title: 'دوو هەفتە',
+        pkg_2w_days: '14 ڕۆژ ناسنامەی تایبەت',
+        summary_title: 'پوختەی هەڵبژاردنەکەت',
+        summary_sub: 'پێش بەردەوامبوون سەیری وردەکارییەکان بکە',
+        summary_pkg: 'پاکێج',
+        summary_dur: 'ماوە',
+        summary_total: 'کۆی گشتی',
+        lbl_select_srv: 'سێرڤەر',
+        err_insufficient: 'بالانسەکەت بەشی ئەم پاکێجە ناکات.',
+        btn_buy_pkg: 'کڕینی پاکێج',
+        cmd_add_heading: 'زیادکردنی فەرمانی نوێ (Custom Commands)',
+        btn_add_cmd: 'زیادکردنی فەرمان',
+        cmd_active_list: 'فەرمانە چالاکەکان',
+        sec_warn_title: 'ئاگاداری ئاسایش',
+        sec_warn_desc: 'هەرگیز تۆکنی بۆتەکەت لەگەڵ کەسی تر بەش مەکە. هەموو زانیارییەکان بە شێوەی شاراوە دانراون.',
+      },
+      kmr: {
+        dir: 'rtl',
+        nav_features: 'شیان',
+        nav_commands_link: 'فەرمان',
+        nav_premium: 'پریمیۆم',
+        nav_servers_link: 'سێرڤەرێن مەزن',
+        login_btn: 'چووناژۆر',
+        login_modal_title: 'چووناژۆر بۆ DealoraBot',
+        login_modal_desc: 'ئەکاونتێ تە دێ هێتە پاراستن و دەرناکەڤیت.',
+        login_username_label: 'ناڤێ دیسکۆرد (Username)',
+        hero_title: 'هەمی تشتێن سێرڤەرێ تە پێدڤی، د ئێک بۆتی دا.',
+        hero_subtitle: 'پاراستن و تۆمار و بەرسڤێن خۆکار و تیروپشک، دگەل ئێک بالانسێ پاراستی.',
+        hero_add_bot: 'DealoraBot بۆ سێرڤەرێ خۆ زێدە بکە',
+        hero_open_dash: 'داشبۆردێ ڤەکە',
+        stat_servers_lbl: 'سێرڤەر',
+        stat_members_lbl: 'ئەندام',
+        stat_prem_lbl: 'بۆتێن پریمیۆم',
+        pin_title: 'پشتڕاستکرن ب PIN',
+        pin_desc: 'ژبۆ پشتڕاستکرنا پارەدانێ، دوگمەیەکێ هەلبژێرە:',
+        pin_btn_ok: 'کۆدێ PIN بنڤیسە',
+        pin_btn_cancel: 'هەلوەشاندن',
+        trusted_badge: 'جهێ باوەریێ',
+        trusted_title: '2,253 سێرڤەر پشت ب DealoraBot دبەستن',
+        session_saved: 'لۆگین یا پاراستییە',
+        tab_overview: 'سەرەکی',
+        tab_servers: 'سێرڤەرێن تە',
+        tab_balance: 'بالانس و مامەلە',
+        tab_daily: 'خەلاتێ ڕۆژانە',
+        tab_premium: 'پاکێج و پریمیۆم',
+        tab_commands: 'فەرمان و کۆد',
+        tab_security: 'ئێمناهی و کلیل',
+        welcome_back: 'بخێرهاتی',
+        btn_manage_server: 'ڕێڤەبرنا سێرڤەری',
+        lbl_available_balance: 'بالانسێ بەردەست',
+        err_insufficient: 'بالانسێ تە تێرا ڤێ پاکێجێ ناکەت.',
+        btn_buy_pkg: 'کڕینا پاکێجێ',
+        pkg_month_title: 'مەهەکا تەمام',
+        pkg_2w_title: 'دوو حەفتی',
+        summary_title: 'پوختەیا هەلبژارتنێ',
+        btn_claim_daily: 'وەرگرتنا +50,000,000',
+        back_home: 'ماڵپەڕێ سەرەکی',
+        btn_logout: 'دەرکەڤتن (Logout)',
+      },
+      ar: {
+        dir: 'rtl',
+        nav_features: 'المميزات',
+        nav_commands_link: 'الأوامر',
+        nav_premium: 'بريميوم',
+        nav_servers_link: 'السيرفرات',
+        login_btn: 'تسجيل الدخول',
+        login_modal_title: 'تسجيل الدخول إلى DealoraBot',
+        login_modal_desc: 'يتم حفظ جلستك تلقائياً ولن يتم تسجيل خروجك عند إغلاق الموقع.',
+        login_username_label: 'اسم مستخدم ديسكورد',
+        hero_title: 'كل ما يحتاجه سيرفرك، في بوت واحد.',
+        hero_subtitle: 'حماية وسجلات وردود تلقائية وسحوبات، مع رصيد واحد محمي في جميع السيرفرات.',
+        hero_add_bot: 'أضف DealoraBot إلى سيرفرك',
+        hero_open_dash: 'افتح لوحة التحكم',
+        stat_servers_lbl: 'سيرفر',
+        stat_members_lbl: 'عضو',
+        stat_prem_lbl: 'بوت بريميوم',
+        pin_title: 'التحقق عبر PIN',
+        pin_desc: 'لتأكيد عملية التحويل، اختر أحد الأزرار أدناه:',
+        pin_btn_ok: 'أدخل رمز PIN',
+        pin_btn_cancel: 'إلغاء',
+        trusted_badge: 'موثوق من قبل',
+        trusted_title: '2,253 سيرفر يعتمد على DealoraBot',
+        session_saved: 'الجلسة نشطة',
+        tab_overview: 'الرئيسية',
+        tab_servers: 'سيرفراتك',
+        tab_balance: 'الرصيد والمعاملات',
+        tab_daily: 'المكافأة اليومية',
+        tab_premium: 'الباقات والاشتراكات',
+        tab_commands: 'الأوامر والكود',
+        tab_security: 'الأمان والمفاتيح',
+        welcome_back: 'أهلاً بك',
+        btn_manage_server: 'إدارة السيرفر',
+        lbl_available_balance: 'رصيدك المتاح',
+        err_insufficient: 'رصيدك لا يكفي لشراء هذه الباقة.',
+        btn_buy_pkg: 'شراء الباقة',
+        pkg_month_title: 'شهر كامل',
+        pkg_2w_title: 'أسبوعين',
+        summary_title: 'ملخص طلبك',
+        btn_claim_daily: 'استلام +50,000,000',
+        back_home: 'الصفحة الرئيسية',
+        btn_logout: 'تسجيل الخروج',
+      },
+      en: {
+        dir: 'ltr',
+        nav_features: 'Features',
+        nav_commands_link: 'Commands',
+        nav_premium: 'Premium',
+        nav_servers_link: 'Servers',
+        login_btn: 'Login with Discord',
+        login_modal_title: 'Login to DealoraBot',
+        login_modal_desc: 'Your Discord session is saved automatically and stays logged in on refresh.',
+        login_username_label: 'Discord Username',
+        hero_title: 'Everything your server needs, in one bot.',
+        hero_subtitle: 'Protection, logs, auto-replies, and giveaways with one secure balance across all your servers.',
+        hero_add_bot: 'Add DealoraBot to your Server',
+        hero_open_dash: 'Open Dashboard',
+        stat_servers_lbl: 'Servers',
+        stat_members_lbl: 'Members',
+        stat_prem_lbl: 'Premium Bots',
+        pin_title: 'PIN Verification',
+        pin_desc: 'To confirm your transfer, please choose an action below:',
+        pin_btn_ok: 'Enter PIN Code',
+        pin_btn_cancel: 'Cancel',
+        trusted_badge: 'Trusted by',
+        trusted_title: '2,253 servers rely on DealoraBot',
+        session_saved: 'Session saved',
+        tab_overview: 'Overview',
+        tab_servers: 'Your Servers',
+        tab_balance: 'Balance & History',
+        tab_daily: 'Daily Reward',
+        tab_premium: 'Packages & Premium',
+        tab_commands: 'Commands & Code',
+        tab_security: 'Security & Keys',
+        welcome_back: 'Welcome back',
+        btn_manage_server: 'Manage Server',
+        lbl_available_balance: 'Available Balance',
+        err_insufficient: 'Your balance is not enough for this package.',
+        btn_buy_pkg: 'Purchase Package',
+        pkg_month_title: 'Full Month',
+        pkg_2w_title: 'Two Weeks',
+        summary_title: 'Order Summary',
+        btn_claim_daily: 'Claim +50,000,000',
+        back_home: 'Back to Home',
+        btn_logout: 'Logout',
+      }
+    };
+
+    // ---------- 2. APP STATE ----------
+    const PACKAGES = {
+      month: { id: 'month', days: 30, price: 200000000 },
+      twoWeeks: { id: 'twoWeeks', days: 14, price: 120000000 }
+    };
+
+    const TRUSTED_SERVERS = [
+      { name: 'Jenev Community', members: '47,106', color: 'from-cyan-500 to-blue-600' },
+      { name: 'ATLANTIS', members: '54,619', color: 'from-rose-500 to-red-700' },
+      { name: 'MOLLY', members: '75,778', color: 'from-indigo-500 to-slate-700' },
+      { name: 'RobTic S', members: '123,025', color: 'from-teal-500 to-emerald-700' },
+      { name: 'City Members', members: '26,489', color: 'from-sky-500 to-cyan-700' },
+      { name: 'Crystal S', members: '27,609', color: 'from-cyan-400 to-indigo-600' },
+      { name: 'Dark Force Community', members: '29,441', color: 'from-purple-500 to-fuchsia-700' },
+      { name: 'EG Server', members: '35,569', color: 'from-amber-500 to-orange-600' },
+    ];
+
+    const DEFAULT_STATE = {
+      lang: 'ckb',
+      balance: 250000000,
+      selectedPkg: 'month',
+      activeServerId: 'srv-1',
+      servers: [
+        { id: 'srv-1', name: 'Kurdistan Gaming', members: '12,480', isPremium: false, botName: 'DealoraBot', prefix: '!', avatar: '', bio: 'Official Kurdistan Gaming Bot' },
+        { id: 'srv-2', name: 'Dealora Store', members: '5,310', isPremium: false, botName: 'DealoraBot', prefix: '/', avatar: '', bio: 'Automated Store Assistant' },
+        { id: 'srv-3', name: 'Sulaymaniyah Hub', members: '8,920', isPremium: false, botName: 'DealoraBot', prefix: '!', avatar: '', bio: 'Community Moderation Bot' },
+      ],
+      transactions: [
+        { id: 1, title: 'Welcome Bonus Balance', amount: '+250,000,000', date: 'Today' }
+      ],
+      commands: [
+        { id: 1, trigger: '!salam', category: 'General', response: 'سڵاو! بەخێربێیت بۆ سێرڤەر 🎮' },
+        { id: 2, trigger: '/help', category: 'Utility', response: 'Available commands: !salam, /help, /transfer' },
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem('dealora_state')) || DEFAULT_STATE;
+    function persist() { localStorage.setItem('dealora_state', JSON.stringify(state)); }
+
+    // ---------- 3. INIT ----------
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      renderTrustedServers();
+      applyLanguage(state.lang);
+      updateAuthUI();
+      renderAllDashboardData();
+    });
+
+    function getUser() {
+      return JSON.parse(localStorage.getItem('dealora_user'));
+    }
+
+    function updateAuthUI() {
+      const user = getUser();
+      const landingBtn = document.getElementById('landing-auth-btn');
+      if (user && user.loggedIn) {
+        landingBtn.innerHTML = `<span class="w-5 h-5 rounded-full bg-cyan-400 text-[#091314] font-black text-[10px] flex items-center justify-center">${user.username.charAt(0).toUpperCase()}</span><span>${escapeHtml(user.username)}</span>`;
+        document.getElementById('dash-username').textContent = user.username;
+        document.getElementById('welcome-username').textContent = user.username;
+        document.getElementById('dash-avatar-letter').textContent = user.username.charAt(0).toUpperCase();
+      } else {
+        landingBtn.innerHTML = `<i data-lucide="log-in" class="w-4 h-4"></i><span>${i18n[state.lang].login_btn || 'Login'}</span>`;
+        lucide.createIcons();
+      }
+    }
+
+    function handleLandingAuthClick() {
+      const user = getUser();
+      if (user && user.loggedIn) {
+        openDashboard();
+      } else {
+        document.getElementById('login-modal').classList.remove('hidden');
+      }
+    }
+
+    function closeLoginModal() {
+      document.getElementById('login-modal').classList.add('hidden');
+    }
+
+    function confirmDiscordLogin() {
+      const val = document.getElementById('modal-username-input').value.trim();
+      const username = val || 'Hashim';
+      localStorage.setItem('dealora_user', JSON.stringify({ loggedIn: true, username }));
+      closeLoginModal();
+      updateAuthUI();
+      openDashboard();
+      showToast(`Welcome, ${username}!`, 'success');
+    }
+
+    function handleLogout() {
+      localStorage.removeItem('dealora_user');
+      updateAuthUI();
+      backToLanding();
+      showToast('Logged out successfully', 'info');
+    }
+
+    function openDashboard(initialTab = 'overview') {
+      const user = getUser();
+      if (!user || !user.loggedIn) {
+        document.getElementById('login-modal').classList.remove('hidden');
+        return;
+      }
+      document.getElementById('landing-view').classList.add('hidden');
+      document.getElementById('dashboard-view').classList.remove('hidden');
+      switchDashTab(initialTab);
+      window.scrollTo(0, 0);
+    }
+
+    function openPremiumDirect() {
+      openDashboard('premium');
+    }
+
+    function backToLanding() {
+      document.getElementById('dashboard-view').classList.add('hidden');
+      document.getElementById('landing-view').classList.remove('hidden');
+      window.scrollTo(0, 0);
+    }
+
+    // ---------- 4. LANGUAGE SWITCHER ----------
+    function setLanguage(lang) {
+      state.lang = lang;
+      persist();
+      applyLanguage(lang);
+      renderPackageSummary();
+      updateAuthUI();
+      showToast(`Language updated`, 'success');
+    }
+
+    function applyLanguage(lang) {
+      const dict = i18n[lang] || i18n.ckb;
+      document.documentElement.lang = lang;
+      document.documentElement.dir = dict.dir;
+      document.getElementById('landing-lang-select').value = lang;
+      document.getElementById('dash-lang-select').value = lang;
+
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+    }
+
+    // ---------- 5. LANDING HELPERS ----------
+    function renderTrustedServers() {
+      const grid = document.getElementById('trusted-servers-grid');
+      grid.innerHTML = TRUSTED_SERVERS.map(s => `
+        <div class="glass-card rounded-2xl p-4 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="font-bold text-sm text-white truncate">${s.name}</p>
+            <p class="text-[11px] text-gray-400 mt-0.5">${s.members} ئەندام</p>
+          </div>
+          <div class="w-11 h-11 rounded-full bg-gradient-to-br ${s.color} flex items-center justify-center font-black text-white text-sm shrink-0">
+            ${s.name.charAt(0)}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function simulatePinAction(approved) {
+      const box = document.getElementById('pin-result-msg');
+      box.classList.remove('hidden');
+      if (approved) {
+        box.className = 'mt-3 p-2.5 rounded-lg text-xs font-medium bg-emerald-500/15 border border-emerald-500/30 text-emerald-300';
+        box.textContent = '✅ DealoraBot: nour بڕی $100,000ـی بە سەرکەوتوویی گواستەوە بۆ @omar.';
+      } else {
+        box.className = 'mt-3 p-2.5 rounded-lg text-xs font-medium bg-rose-500/15 border border-rose-500/30 text-rose-300';
+        box.textContent = '❌ گواستنەوەکە هەڵوەشایەوە.';
+      }
+    }
+
+    // ---------- 6. DASHBOARD TABS & DATA ----------
+    function switchDashTab(tab) {
+      document.querySelectorAll('.dash-panel').forEach(p => p.classList.add('hidden'));
+      const target = document.getElementById(`dash-tab-${tab}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.dash-nav-btn').forEach(btn => {
+        const active = btn.getAttribute('data-tab') === tab;
+        btn.className = `dash-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-medium transition cursor-pointer ${
+          active
+            ? 'bg-gradient-to-r from-cyan-400/20 to-purple-500/20 text-white border border-cyan-400/40'
+            : 'text-gray-400 hover:bg-white/5 hover:text-white border border-transparent'
+        }`;
+      });
+
+      const dict = i18n[state.lang] || i18n.ckb;
+      document.getElementById('dash-breadcrumb').textContent = dict[`tab_${tab}`] || tab;
+
+      if (window.innerWidth < 1024) {
+        const sb = document.getElementById('dash-sidebar');
+        if (!sb.classList.contains('-translate-x-full')) {
+          sb.classList.add('-translate-x-full', 'rtl:translate-x-full');
+        }
+      }
+      renderAllDashboardData();
+      lucide.createIcons();
+    }
+
+    function toggleSidebar() {
+      const sb = document.getElementById('dash-sidebar');
+      sb.classList.toggle('-translate-x-full');
+      sb.classList.toggle('rtl:translate-x-full');
+    }
+
+    function renderAllDashboardData() {
+      const balStr = state.balance.toLocaleString('en-US');
+      document.getElementById('overview-balance-val').textContent = balStr;
+      document.getElementById('balance-page-val').textContent = balStr;
+      document.getElementById('prem-balance-val').textContent = balStr;
+
+      document.getElementById('stat-servers-count').textContent = state.servers.length;
+      document.getElementById('stat-tx-count').textContent = state.transactions.length;
+      document.getElementById('stat-prem-count').textContent = state.servers.filter(s => s.isPremium).length;
+
+      const activeSrv = state.servers.find(s => s.id === state.activeServerId) || state.servers[0];
+      document.getElementById('overview-selected-srv').textContent = activeSrv.name;
+
+      // Render Servers Grid
+      const srvList = document.getElementById('dash-servers-list');
+      srvList.innerHTML = state.servers.map(s => `
+        <div onclick="selectActiveServer('${s.id}')" class="glass-card rounded-2xl p-5 cursor-pointer ${s.id === state.activeServerId ? 'border-cyan-400 bg-cyan-400/5' : ''}">
+          <div class="flex items-center justify-between mb-3">
+            <span class="font-bold text-white text-sm">${escapeHtml(s.name)}</span>
+            ${s.isPremium
+              ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-400/20 text-cyan-300 border border-cyan-400/40 font-bold">PRO</span>'
+              : '<span class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-gray-400">FREE</span>'}
+          </div>
+          <p class="text-xs text-gray-400">${s.members} ئەندام • Prefix: <code class="text-cyan-300">${escapeHtml(s.prefix)}</code></p>
+        </div>
+      `).join('');
+
+      // Load active server branding inputs
+      document.getElementById('srv-bot-name').value = activeSrv.botName;
+      document.getElementById('srv-bot-prefix').value = activeSrv.prefix;
+      document.getElementById('srv-bot-avatar').value = activeSrv.avatar;
+      document.getElementById('srv-bot-bio').value = activeSrv.bio;
+      const badge = document.getElementById('branding-status-badge');
+      if (activeSrv.isPremium) {
+        badge.className = 'text-xs px-3 py-1 rounded-full font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        badge.textContent = 'Premium Active — Unlocked';
+      } else {
+        badge.className = 'text-xs px-3 py-1 rounded-full font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        badge.textContent = 'Locked — Needs Premium';
+      }
+
+      // Populate Premium server dropdown
+      const premSel = document.getElementById('prem-server-select');
+      premSel.innerHTML = state.servers.map(s => `<option value="${s.id}" class="bg-[#141320]" ${s.id === state.activeServerId ? 'selected' : ''}>${escapeHtml(s.name)} ${s.isPremium ? '(PRO)' : ''}</option>`).join('');
+
+      // Transactions
+      document.getElementById('tx-history-list').innerHTML = state.transactions.map(t => `
+        <div class="flex items-center justify-between p-3.5 rounded-xl bg-black/30 border border-white/10 text-xs">
+          <div>
+            <p class="font-bold text-white">${escapeHtml(t.title)}</p>
+            <p class="text-gray-500 mt-0.5">${escapeHtml(t.date)}</p>
+          </div>
+          <span class="font-mono font-bold ${t.amount.startsWith('+') ? 'text-emerald-400' : 'text-rose-400'}">${t.amount}</span>
+        </div>
+      `).join('');
+
+      renderPackageSummary();
+      renderCustomCommands();
+    }
+
+    function selectActiveServer(id) {
+      state.activeServerId = id;
+      persist();
+      renderAllDashboardData();
+      showToast('Server selected', 'info');
+    }
+
+    function saveServerBranding() {
+      const srv = state.servers.find(s => s.id === state.activeServerId);
+      if (!srv.isPremium) {
+        showToast('Buy Premium first to customize bot branding!', 'warning');
+        switchDashTab('premium');
+        return;
+      }
+      srv.botName = document.getElementById('srv-bot-name').value.trim() || 'DealoraBot';
+      srv.prefix = document.getElementById('srv-bot-prefix').value.trim() || '!';
+      srv.avatar = document.getElementById('srv-bot-avatar').value.trim();
+      srv.bio = document.getElementById('srv-bot-bio').value.trim();
+      persist();
+      renderAllDashboardData();
+      showToast('Bot branding saved for ' + srv.name, 'success');
+    }
+
+    function claimDailyReward() {
+      state.balance += 50000000;
+      state.transactions.unshift({ id: Date.now(), title: 'Daily Reward Claimed', amount: '+50,000,000', date: 'Just now' });
+      persist();
+      renderAllDashboardData();
+      showToast('+50,000,000 Dealora added to your balance!', 'success');
+    }
+
+    // ---------- 7. PREMIUM PURCHASE ----------
+    function selectPackage(pkgId) {
+      state.selectedPkg = pkgId;
+      persist();
+      renderPackageSummary();
+    }
+
+    function renderPackageSummary() {
+      const pkg = PACKAGES[state.selectedPkg] || PACKAGES.month;
+      const dict = i18n[state.lang] || i18n.ckb;
+
+      const mCard = document.getElementById('pkg-card-month');
+      const wCard = document.getElementById('pkg-card-twoWeeks');
+      const isMonth = state.selectedPkg === 'month';
+
+      mCard.classList.toggle('border-cyan-400', isMonth);
+      mCard.classList.toggle('border-white/10', !isMonth);
+      wCard.classList.toggle('border-cyan-400', !isMonth);
+      wCard.classList.toggle('border-white/10', isMonth);
+
+      document.getElementById('pkg-radio-month').innerHTML = isMonth ? '<span class="w-2.5 h-2.5 rounded-full bg-cyan-300"></span>' : '';
+      document.getElementById('pkg-radio-twoWeeks').innerHTML = !isMonth ? '<span class="w-2.5 h-2.5 rounded-full bg-cyan-300"></span>' : '';
+
+      document.getElementById('summary-pkg-name').textContent = isMonth ? (dict.pkg_month_title || 'Full Month') : (dict.pkg_2w_title || 'Two Weeks');
+      document.getElementById('summary-pkg-days').textContent = `${pkg.days} Days`;
+      document.getElementById('summary-pkg-price').textContent = pkg.price.toLocaleString('en-US');
+
+      const enough = state.balance >= pkg.price;
+      document.getElementById('prem-insufficient-box').classList.toggle('hidden', enough);
+      const buyBtn = document.getElementById('prem-buy-btn');
+      buyBtn.disabled = !enough;
+      buyBtn.classList.toggle('opacity-50', !enough);
+      buyBtn.classList.toggle('cursor-not-allowed', !enough);
+    }
+
+    function purchasePremium() {
+      const pkg = PACKAGES[state.selectedPkg];
+      if (state.balance < pkg.price) {
+        showToast(i18n[state.lang].err_insufficient, 'warning');
+        return;
+      }
+      const srvId = document.getElementById('prem-server-select').value;
+      const srv = state.servers.find(s => s.id === srvId);
+      if (!srv) return;
+
+      state.balance -= pkg.price;
+      srv.isPremium = true;
+      state.activeServerId = srv.id;
+      state.transactions.unshift({
+        id: Date.now(),
+        title: `Premium (${pkg.days}d) — ${srv.name}`,
+        amount: `-${pkg.price.toLocaleString('en-US')}`,
+        date: 'Just now'
+      });
+      persist();
+      renderAllDashboardData();
+      showToast(`Premium activated for ${srv.name}! You can now edit Bot Name & Logo.`, 'success');
+    }
+
+    // ---------- 8. CUSTOM COMMANDS & LIVE CODE EDITOR ----------
+    function renderCustomCommands() {
+      const list = document.getElementById('custom-cmds-list');
+      list.innerHTML = state.commands.map(c => `
+        <div class="flex items-center justify-between gap-2 p-3.5 rounded-xl bg-black/35 border border-white/10">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <code class="text-cyan-300 font-bold text-xs bg-cyan-400/10 px-2 py-0.5 rounded">${escapeHtml(c.trigger)}</code>
+              <span class="text-[10px] text-purple-300">${escapeHtml(c.category)}</span>
+            </div>
+            <p class="text-xs text-gray-300 mt-1 truncate">${escapeHtml(c.response)}</p>
+          </div>
+          <button onclick="deleteCommand(${c.id})" class="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/20 cursor-pointer">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+      `).join('');
+
+      const activeSrv = state.servers.find(s => s.id === state.activeServerId) || state.servers[0];
+      const configPreview = {
+        bot: 'DealoraBot',
+        clientId: '1587867229444251832',
+        language: state.lang,
+        activeServer: {
+          name: activeSrv.name,
+          prefix: activeSrv.prefix,
+          customName: activeSrv.botName,
+          premium: activeSrv.isPremium,
+        },
+        commands: state.commands.map(c => ({ trigger: c.trigger, response: c.response }))
+      };
+      document.getElementById('live-code-editor').textContent = JSON.stringify(configPreview, null, 2);
+      lucide.createIcons();
+    }
+
+    function addCustomCommand() {
+      const trigger = document.getElementById('cmd-trigger').value.trim();
+      const category = document.getElementById('cmd-category').value.trim() || 'General';
+      const response = document.getElementById('cmd-response').value.trim();
+      if (!trigger || !response) {
+        showToast('Enter trigger and response', 'warning');
+        return;
+      }
+      state.commands.unshift({ id: Date.now(), trigger, category, response });
+      document.getElementById('cmd-trigger').value = '';
+      document.getElementById('cmd-response').value = '';
+      persist();
+      renderCustomCommands();
+      showToast('Command added & synced to config!', 'success');
+    }
+
+    function deleteCommand(id) {
+      state.commands = state.commands.filter(c => c.id !== id);
+      persist();
+      renderCustomCommands();
+      showToast('Command deleted', 'info');
+    }
+
+    function copyConfigCode() {
+      copyText(document.getElementById('live-code-editor').textContent);
+    }
+
+    // ---------- 9. SECURITY HELPERS ----------
+    function toggleSecret(id, btn) {
+      const el = document.getElementById(id);
+      const hidden = el.type === 'password';
+      el.type = hidden ? 'text' : 'password';
+      btn.innerHTML = hidden ? '<i data-lucide="eye-off" class="w-4 h-4"></i>' : '<i data-lucide="eye" class="w-4 h-4"></i>';
+      lucide.createIcons();
+    }
+
+    function copyText(txt) {
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Copied to clipboard!', 'success');
+    }
+
+    function showToast(msg, type = 'success') {
+      const c = document.getElementById('toast-container');
+      const div = document.createElement('div');
+      const cls = type === 'success'
+        ? 'bg-emerald-950/90 border-emerald-400/40 text-emerald-200'
+        : type === 'warning'
+        ? 'bg-amber-950/90 border-amber-400/40 text-amber-200'
+        : 'bg-purple-950/90 border-purple-400/40 text-purple-200';
+      div.className = `pointer-events-auto px-4 py-2.5 rounded-xl border backdrop-blur-md text-xs font-bold shadow-xl transition-all duration-300 ${cls}`;
+      div.textContent = msg;
+      c.appendChild(div);
+      setTimeout(() => {
+        div.style.opacity = '0';
+        setTimeout(() => div.remove(), 300);
+      }, 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
